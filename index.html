@@ -172,9 +172,20 @@ function showLogin(message='', mode='login'){
   authMessage(message);
 }
 function isPasswordRecoveryCallback(){
+  // Supabase dapat mengembalikan sesi pemulihan melalui hash (implicit flow),
+  // parameter ?code= (PKCE), atau token_hash dari template email khusus.
   const hash = new URLSearchParams((location.hash || '').replace(/^#/,''));
   const query = new URLSearchParams(location.search || '');
-  return hash.get('type')==='recovery' || query.get('type')==='recovery';
+  const type = hash.get('type') || query.get('type');
+  return type === 'recovery' || query.has('code') || hash.has('code') ||
+    (query.has('token_hash') && (!type || type === 'recovery'));
+}
+function getAuthCallbackError(){
+  const hash = new URLSearchParams((location.hash || '').replace(/^#/,''));
+  const query = new URLSearchParams(location.search || '');
+  const code = hash.get('error_code') || query.get('error_code') || hash.get('error') || query.get('error');
+  const description = hash.get('error_description') || query.get('error_description');
+  return description || code || '';
 }
 async function startApp(user){
   if(!supabaseClient || !user) return;
@@ -271,14 +282,22 @@ async function initCloudApp(){
     showLogin('Library Supabase belum termuat. Periksa koneksi internet lalu muat ulang halaman.');
     return;
   }
-  supabaseClient=window.supabase.createClient(url,key);
-  // Daftarkan listener lebih dahulu agar event PASSWORD_RECOVERY tidak terlewat.
+  // Simpan penanda callback sebelum Supabase memproses URL dan mungkin
+  // membersihkan parameter code/token dari address bar.
+  const recoveryCallbackAtLoad = isPasswordRecoveryCallback();
+  const callbackErrorAtLoad = getAuthCallbackError();
+  supabaseClient=window.supabase.createClient(url,key,{
+    auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
+  });
+
+  // Tampilkan formulir reset jika event recovery diterima. Pada beberapa
+  // versi/flow, callback juga dapat muncul sebagai SIGNED_IN dengan ?code=.
   supabaseClient.auth.onAuthStateChange((event,session)=>{
-    if(event==='PASSWORD_RECOVERY'){
+    if(event==='PASSWORD_RECOVERY' || (recoveryCallbackAtLoad && event==='SIGNED_IN' && session)){
       showLogin('Tautan pemulihan diterima. Silakan buat kata sandi baru.','reset');
       return;
     }
-    if(event==='SIGNED_IN' && session && !cloudReady && !isPasswordRecoveryCallback()){
+    if(event==='SIGNED_IN' && session && !cloudReady && !recoveryCallbackAtLoad && !isPasswordRecoveryCallback()){
       setTimeout(()=>startApp(session.user),0);
     }
     if(event==='SIGNED_OUT'){
@@ -287,10 +306,17 @@ async function initCloudApp(){
       showLogin('');
     }
   });
+
   const {data,error}=await supabaseClient.auth.getSession();
   if(error){showLogin('Tidak dapat memeriksa sesi login: '+error.message);return;}
-  if(isPasswordRecoveryCallback()){
-    showLogin('Tautan pemulihan diterima. Silakan buat kata sandi baru.','reset');
+  if(callbackErrorAtLoad){
+    showLogin('Tautan pemulihan tidak dapat digunakan: '+callbackErrorAtLoad+'. Silakan minta tautan reset password yang baru.','login');
+  }else if(recoveryCallbackAtLoad){
+    if(data.session){
+      showLogin('Tautan pemulihan diterima. Silakan buat kata sandi baru.','reset');
+    }else{
+      showLogin('Tautan pemulihan terdeteksi, tetapi sesi belum berhasil dibuat. Tautan mungkin sudah kedaluwarsa atau pernah digunakan. Minta tautan baru, lalu buka di browser yang sama.','login');
+    }
   }else if(data.session){
     await startApp(data.session.user);
   }else{
