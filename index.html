@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#153d35"><meta name="description" content="Aplikasi administrasi guru madrasah: data siswa, presensi, jurnal, penilaian, dan perangkat ajar."><title>Administrasi Yasin</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<style>
+:root{--green:#153d35;--green2:#216653;--gold:#d6a84f;--bg:#f3f6f4;--ink:#172b25;--muted:#6c7c75;--line:#dce5df;--white:#fff}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:linear-gradient(120deg,#12372f,#246b55);color:#fff;padding:20px 22px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{display:flex;align-items:center;gap:12px}.logo{width:52px;height:52px;flex:0 0 52px;border-radius:50%;overflow:hidden;border:2px solid #ffffffb3;background:#ffffff1c;box-shadow:0 2px 8px #0002}.logo img{width:100%;height:100%;display:block;object-fit:cover;object-position:center}.brand h1{font-size:20px;margin:0}.brand small{color:#d4e6dc}
+header button{background:#ffffff18;color:white;border:1px solid #ffffff55}
+.layout{display:grid;grid-template-columns:245px 1fr;min-height:calc(100vh - 84px)}
+aside{background:#fff;border-right:1px solid var(--line);padding:16px 12px}
+nav button{display:flex;align-items:center;gap:11px;width:100%;text-align:left;background:transparent;color:#36544a;border:0;padding:11px 12px;margin:3px 0;border-radius:10px}
+nav button.active,nav button:hover{background:#e8f1ec;color:#174b3b;font-weight:650}
+main{padding:24px;max-width:1400px;width:100%;margin:auto}
+h2{margin:0 0 5px;font-size:25px}.sub{color:var(--muted);margin:0 0 20px}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:18px 0}
+.card,.panel{background:#fff;border:1px solid var(--line);border-radius:15px;padding:17px;box-shadow:0 2px 8px #173e2c08}
+.metric{font-size:27px;font-weight:750;margin-top:8px}.metric-label{color:var(--muted);font-size:13px}
+.grid2{display:grid;grid-template-columns:1.2fr .8fr;gap:15px}
+.panel h3{margin:0 0 13px;font-size:17px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+button,.btn{border:0;border-radius:9px;padding:9px 13px;background:var(--green2);color:#fff;cursor:pointer;font:inherit}
+button.secondary{background:#e9f0ec;color:#254b3d}button.danger{background:#a63d3d}button.gold{background:#a97925}
+input,select,textarea{width:100%;padding:10px 11px;border:1px solid #cddbd2;border-radius:9px;font:inherit;background:#fff;color:var(--ink)}
+textarea{min-height:82px;resize:vertical}label{display:block;font-size:13px;color:#4f665b;margin:10px 0 5px}
+.formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px}
+.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:11px;background:#fff}
+table{border-collapse:collapse;width:100%;min-width:620px}th,td{padding:10px 12px;text-align:left;border-bottom:1px solid #e8eeea;font-size:14px}th{background:#f5f8f6;color:#52685d;font-weight:650}tr:last-child td{border-bottom:0}
+.empty{padding:25px;text-align:center;color:var(--muted)}
+.toolbar{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:13px}
+.toolbar input{max-width:280px}.hidden{display:none!important}.pill{display:inline-block;padding:3px 8px;background:#e8f2ec;border-radius:20px;font-size:12px;color:#276147}
+.notice{background:#fff8e8;border:1px solid #f0dfb8;padding:12px;border-radius:10px;color:#72551e;font-size:13px}
+.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.quick button{background:#f1f6f3;color:#285340;text-align:left;padding:14px;border:1px solid #dfebe3}
+footer{padding:20px;text-align:center;color:#819087;font-size:12px}
+@media(max-width:850px){.layout{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--line);padding:8px}nav{display:flex;overflow:auto}nav button{white-space:nowrap;width:auto}.cards{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}main{padding:16px}}
+@media(max-width:520px){header{padding:15px}.cards{grid-template-columns:repeat(2,1fr)}.formgrid{grid-template-columns:1fr}.quick{grid-template-columns:1fr}}
+@media print{header,aside,.no-print,footer{display:none!important}.layout{display:block}main{padding:0}.panel,.card{box-shadow:none;break-inside:avoid}}
+</style></head>
+<body>
+<header><div class="brand"><div class="logo"><img src="foto-yasin.webp" alt="Foto profil Yasin"></div><div><h1>Administrasi Yasin</h1><small>Administrasi Guru Madrasah • Offline-ready</small></div></div><div><button onclick="window.print()">Cetak halaman</button></div></header>
+<div class="layout">
+<aside><nav id="nav">
+<button class="active" data-page="beranda">🏠 Beranda</button>
+<button data-page="identitas">🏫 Identitas Madrasah</button>
+<button data-page="siswa">👥 Data Peserta Didik</button>
+<button data-page="ajar">📘 Perangkat Ajar</button>
+<button data-page="presensi">🗓️ Presensi</button>
+<button data-page="jurnal">✍️ Jurnal Mengajar</button>
+<button data-page="nilai">📊 Penilaian</button>
+<button data-page="dokumen">📂 Dokumen & Supervisi</button>
+<button data-page="backup">💾 Backup & Restore</button>
+</nav></aside>
+<main id="app"></main></div>
+<footer>Administrasi Yasin • Data tersimpan pada perangkat/browser ini. Lakukan backup secara berkala.</footer>
+<script>
+const KEY='administrasi-yasin-v1';
+const defaults={identitas:{madrasah:'MAN 1 Kota Malang',guru:'Yasin, M.Pd.',nip:'',mapel:'Bahasa Arab',kelas:'X',fase:'E',tahun:'2026/2027',semester:'Ganjil'},siswa:[],ajar:[],presensi:[],jurnal:[],nilai:[],dokumen:[]};
+let db=load();
+function load(){try{return {...defaults,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){return structuredClone(defaults)}}
+function save(){localStorage.setItem(KEY,JSON.stringify(db));render()}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function page(p){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));render(p)}
+document.getElementById('nav').addEventListener('click',e=>{let b=e.target.closest('button[data-page]');if(b)page(b.dataset.page)});
+function field(label,name,value='',type='text'){return `<div><label>${label}</label><input name="${name}" type="${type}" value="${esc(value)}"></div>`}
+function formData(form){return Object.fromEntries(new FormData(form).entries())}
+function table(headers,rows){if(!rows.length)return '<div class="empty">Belum ada data. Tambahkan data menggunakan tombol di atas.</div>';return `<div class="tablewrap"><table><thead><tr>${headers.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`}
+function del(type,id){if(confirm('Hapus data ini?')){db[type]=db[type].filter(x=>x.id!==id);save()}}
+function editForm(type,fields,title){return `<section class="panel"><h3>${title}</h3><form id="entry" class="formgrid">${fields}<div class="actions" style="grid-column:1/-1"><button>Simpan data</button><button type="button" class="secondary" onclick="render()">Batal</button></div></form></section>`}
+let activePage='beranda';
+function render(p=activePage){activePage=p;const root=document.getElementById('app');let i=db.identitas;
+if(p==='beranda'){root.innerHTML=`<h2>Beranda</h2><p class="sub">Ringkasan administrasi pembelajaran Anda.</p><div class="cards">
+<div class="card"><div class="metric-label">Peserta didik</div><div class="metric">${db.siswa.length}</div></div>
+<div class="card"><div class="metric-label">Perangkat ajar</div><div class="metric">${db.ajar.length}</div></div>
+<div class="card"><div class="metric-label">Catatan presensi</div><div class="metric">${db.presensi.length}</div></div>
+<div class="card"><div class="metric-label">Jurnal mengajar</div><div class="metric">${db.jurnal.length}</div></div></div>
+<div class="grid2"><section class="panel"><h3>Profil pengajar</h3><p><b>${esc(i.guru||'Nama guru belum diisi')}</b><br>${esc(i.madrasah||'Nama madrasah belum diisi')}<br>${esc(i.mapel)} • Kelas ${esc(i.kelas)} • ${esc(i.tahun)}</p><span class="pill">Semester ${esc(i.semester)}</span><div class="actions"><button onclick="page('identitas')">Lengkapi identitas</button></div></section>
+<section class="panel"><h3>Akses cepat</h3><div class="quick"><button onclick="page('siswa')">＋ Data siswa</button><button onclick="page('presensi')">＋ Presensi</button><button onclick="page('jurnal')">＋ Jurnal</button></div></section></div>
+<div class="notice" style="margin-top:15px">Aplikasi ini menyimpan data secara lokal di browser/perangkat. Gunakan menu Backup & Restore untuk memindahkan data atau menyimpan salinan.</div>`;return}
+if(p==='identitas'){root.innerHTML=`<h2>Identitas Madrasah & Guru</h2><p class="sub">Informasi ini menjadi dasar dokumen administrasi.</p><section class="panel"><form id="identity" class="formgrid">${field('Nama madrasah','madrasah',i.madrasah)}${field('Nama guru','guru',i.guru)}${field('NIP / NUPTK','nip',i.nip)}${field('Mata pelajaran','mapel',i.mapel)}${field('Kelas','kelas',i.kelas)}${field('Fase','fase',i.fase)}${field('Tahun pelajaran','tahun',i.tahun)}<div><label>Semester</label><select name="semester"><option ${i.semester==='Ganjil'?'selected':''}>Ganjil</option><option ${i.semester==='Genap'?'selected':''}>Genap</option></select></div><div class="actions" style="grid-column:1/-1"><button>Simpan identitas</button></div></form></section>`;document.getElementById('identity').onsubmit=e=>{e.preventDefault();db.identitas=formData(e.target);save()};return}
+const configs={
+siswa:{title:'Data Peserta Didik',desc:'Kelola daftar siswa pada kelas yang diajar.',fields:()=>field('Nama lengkap','nama')+field('NIS / NISN','nis')+field('Jenis kelamin','jk')+field('Kelas','kelas',i.kelas)+field('Nomor kontak wali (opsional)','wali'),heads:['Nama','NIS/NISN','JK','Kelas','Aksi'],row:x=>`<td>${esc(x.nama)}</td><td>${esc(x.nis)}</td><td>${esc(x.jk)}</td><td>${esc(x.kelas)}</td><td><button class="danger" onclick="del('siswa','${x.id}')">Hapus</button></td>`},
+ajar:{title:'Perangkat Ajar',desc:'Catat dan kelola perangkat pembelajaran. Isi dokumen dapat dicetak atau dikembangkan lebih lanjut.',fields:()=>`<div><label>Jenis dokumen</label><select name="jenis"><option>CP</option><option>Tujuan Pembelajaran (TP)</option><option>ATP</option><option>Program Tahunan</option><option>Program Semester</option><option>Modul Ajar / RPP</option><option>LKPD</option><option>Silabus</option></select></div>${field('Judul/topik','judul')}${field('Tanggal','tanggal',new Date().toISOString().slice(0,10),'date')}<div style="grid-column:1/-1"><label>Uraian / isi ringkas</label><textarea name="isi"></textarea></div>`,heads:['Jenis','Judul','Tanggal','Uraian','Aksi'],row:x=>`<td>${esc(x.jenis)}</td><td>${esc(x.judul)}</td><td>${esc(x.tanggal)}</td><td>${esc(x.isi)}</td><td><button class="danger" onclick="del('ajar','${x.id}')">Hapus</button></td>`},
+presensi:{title:'Presensi Peserta Didik',desc:'Catat kehadiran siswa berdasarkan tanggal dan status.',fields:()=>`<div><label>Tanggal</label><input name="tanggal" type="date" value="${new Date().toISOString().slice(0,10)}"></div><div><label>Peserta didik</label><select name="nama">${db.siswa.map(s=>`<option>${esc(s.nama)}</option>`).join('')}</select></div><div><label>Status</label><select name="status"><option>Hadir</option><option>Izin</option><option>Sakit</option><option>Alpa</option></select></div>${field('Keterangan','ket')}`,heads:['Tanggal','Nama','Status','Keterangan','Aksi'],row:x=>`<td>${esc(x.tanggal)}</td><td>${esc(x.nama)}</td><td>${esc(x.status)}</td><td>${esc(x.ket)}</td><td><button class="danger" onclick="del('presensi','${x.id}')">Hapus</button></td>`},
+jurnal:{title:'Jurnal Mengajar',desc:'Dokumentasikan pelaksanaan pembelajaran setiap pertemuan.',fields:()=>`${field('Tanggal','tanggal',new Date().toISOString().slice(0,10),'date')}${field('Kelas','kelas',i.kelas)}${field('Jam / pertemuan','jam')}<div style="grid-column:1/-1"><label>Materi dan kegiatan pembelajaran</label><textarea name="materi"></textarea></div><div style="grid-column:1/-1"><label>Refleksi / tindak lanjut</label><textarea name="refleksi"></textarea></div>`,heads:['Tanggal','Kelas','Jam','Materi','Refleksi','Aksi'],row:x=>`<td>${esc(x.tanggal)}</td><td>${esc(x.kelas)}</td><td>${esc(x.jam)}</td><td>${esc(x.materi)}</td><td>${esc(x.refleksi)}</td><td><button class="danger" onclick="del('jurnal','${x.id}')">Hapus</button></td>`},
+nilai:{title:'Penilaian & Rekap Nilai',desc:'Masukkan nilai peserta didik dan jenis asesmen. Rekap dapat diekspor ke CSV.',fields:()=>`<div><label>Peserta didik</label><select name="nama">${db.siswa.map(s=>`<option>${esc(s.nama)}</option>`).join('')}</select></div><div><label>Jenis asesmen</label><select name="jenis"><option>Formatif</option><option>Sumatif Harian</option><option>STS</option><option>SAS</option><option>Proyek</option></select></div>${field('Materi / komponen','materi')}${field('Nilai (0–100)','nilai','0','number')}${field('Tanggal','tanggal',new Date().toISOString().slice(0,10),'date')}`,heads:['Nama','Jenis','Materi','Nilai','Tanggal','Aksi'],row:x=>`<td>${esc(x.nama)}</td><td>${esc(x.jenis)}</td><td>${esc(x.materi)}</td><td>${esc(x.nilai)}</td><td>${esc(x.tanggal)}</td><td><button class="danger" onclick="del('nilai','${x.id}')">Hapus</button></td>`},
+dokumen:{title:'Dokumen & Supervisi',desc:'Daftar administrasi pendukung kelas dan persiapan supervisi.',fields:()=>`<div><label>Kategori</label><select name="kategori"><option>Administrasi kelas</option><option>Supervisi akademik</option><option>Jadwal piket</option><option>Denah tempat duduk</option><option>Tata tertib</option><option>Lainnya</option></select></div>${field('Nama dokumen','nama')}<div style="grid-column:1/-1"><label>Catatan / status</label><textarea name="catatan"></textarea></div>`,heads:['Kategori','Nama dokumen','Catatan','Aksi'],row:x=>`<td>${esc(x.kategori)}</td><td>${esc(x.nama)}</td><td>${esc(x.catatan)}</td><td><button class="danger" onclick="del('dokumen','${x.id}')">Hapus</button></td>`}
+};
+if(configs[p]){let c=configs[p];root.innerHTML=`<h2>${c.title}</h2><p class="sub">${c.desc}</p><div class="toolbar"><button onclick="document.getElementById('addpanel').classList.toggle('hidden')">＋ Tambah data</button><input id="search" placeholder="Cari data..."></div><div id="addpanel" class="hidden">${editForm(p,c.fields(),'Tambah '+c.title)}</div><section class="panel"><div id="dataTable">${table(c.heads,db[p].map(x=>`<tr>${c.row(x)}</tr>`))}</div><div class="actions no-print"><button class="secondary" onclick="exportCSV('${p}')">Ekspor CSV</button><button class="secondary" onclick="window.print()">Cetak / Simpan PDF</button></div></section>`;
+document.getElementById('entry').onsubmit=e=>{e.preventDefault();let d=formData(e.target);d.id=crypto.randomUUID?crypto.randomUUID():String(Date.now());db[p].push(d);save()};
+document.getElementById('search').oninput=e=>{let q=e.target.value.toLowerCase();let rows=db[p].filter(x=>Object.values(x).join(' ').toLowerCase().includes(q)).map(x=>`<tr>${c.row(x)}</tr>`);document.getElementById('dataTable').innerHTML=table(c.heads,rows)};return}
+if(p==='backup'){root.innerHTML=`<h2>Backup & Restore</h2><p class="sub">Simpan salinan seluruh data administrasi atau pulihkan dari file JSON.</p><section class="panel"><h3>Cadangkan data</h3><p>Unduh semua data identitas, siswa, perangkat ajar, presensi, jurnal, nilai, dan dokumen.</p><button onclick="backup()">Unduh backup JSON</button></section><section class="panel" style="margin-top:14px"><h3>Pulihkan data</h3><label>Pilih file backup Administrasi Yasin (.json)</label><input type="file" id="restorefile" accept=".json,application/json"><div class="actions"><button class="gold" onclick="restore()">Pulihkan data dari file</button></div></section><div class="notice" style="margin-top:14px">Jaga file backup dengan baik. Data tidak otomatis tersinkron antarperangkat atau antar pengguna.</div>`;return}
+}
+function exportCSV(type){let rows=db[type];if(!rows.length){alert('Belum ada data untuk diekspor.');return}let keys=Object.keys(rows[0]);let csv=[keys.join(','),...rows.map(r=>keys.map(k=>'"'+String(r[k]??'').replace(/"/g,'""')+'"').join(','))].join('\n');download('\ufeff'+csv,type+'-administrasi-yasin.csv','text/csv;charset=utf-8')}
+function download(content,name,mime){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type:mime}));a.download=name;a.click();URL.revokeObjectURL(a.href)}
+function backup(){download(JSON.stringify(db,null,2),'backup-administrasi-yasin.json','application/json')}
+function restore(){let f=document.getElementById('restorefile').files[0];if(!f){alert('Pilih file backup terlebih dahulu.');return}let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!x.identitas||!Array.isArray(x.siswa))throw Error();db={...defaults,...x};save();alert('Data berhasil dipulihkan.')}catch(e){alert('File tidak valid atau bukan backup Administrasi Yasin.')}};r.readAsText(f)}
+render();
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script></body></html>
