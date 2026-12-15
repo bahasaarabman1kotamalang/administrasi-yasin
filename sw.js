@@ -5,7 +5,8 @@ const APP_FILES = [
   APP_ROOT,
   INDEX_URL,
   new URL("./foto-yasin.webp", self.location).href,
-  new URL("./manifest.webmanifest", self.location).href,
+  new URL("./manifest.webmanifest",
+  new URL("./supabase-config.js", self.location).href, self.location).href,
   new URL("./icons/icon-192.png", self.location).href,
   new URL("./icons/icon-512.png", self.location).href
 ];

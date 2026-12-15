@@ -40,9 +40,43 @@ footer{padding:20px;text-align:center;color:#819087;font-size:12px}
 @media(max-width:850px){.layout{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--line);padding:8px}nav{display:flex;overflow:auto}nav button{white-space:nowrap;width:auto}.cards{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}main{padding:16px}}
 @media(max-width:520px){header{padding:15px}.cards{grid-template-columns:repeat(2,1fr)}.formgrid{grid-template-columns:1fr}.quick{grid-template-columns:1fr}}
 @media print{header,aside,.no-print,footer{display:none!important}.layout{display:block}main{padding:0}.panel,.card{box-shadow:none;break-inside:avoid}}
-</style></head>
+
+/* Login dan status sinkronisasi database online */
+#authGate{position:fixed;inset:0;z-index:9999;background:linear-gradient(135deg,#12372f,#246b55);display:grid;place-items:center;padding:20px}
+.auth-card{width:min(100%,430px);background:#fff;border-radius:20px;padding:26px;box-shadow:0 18px 55px #061b1470}
+.auth-brand{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.auth-brand img{width:58px;height:58px;border-radius:50%;object-fit:cover;border:2px solid #dce5df}
+.auth-card h2{font-size:23px;margin:0 0 4px}
+.auth-card p{color:#6c7c75;margin:0 0 16px}
+.auth-card button{width:100%;margin-top:14px}
+.auth-message{font-size:13px;color:#8b3c25;margin-top:12px;white-space:pre-wrap}
+.auth-note{font-size:12px!important;margin-top:15px!important;color:#718078!important}
+#syncStatus{display:inline-block;color:#e4f2e9;font-size:12px;margin-right:8px}
+#logoutBtn{background:#ffffff18;color:white;border:1px solid #ffffff55;margin-right:6px}
+@media(max-width:520px){#syncStatus{display:none}.auth-card{padding:21px}}
+</style>
+</head>
 <body>
-<header><div class="brand"><div class="logo"><img src="foto-yasin.webp" alt="Foto profil Yasin"></div><div><h1>Administrasi Yasin</h1><small>Administrasi Guru Madrasah • Offline-ready</small></div></div><div><button onclick="window.print()">Cetak halaman</button></div></header>
+<div id="authGate">
+  <section class="auth-card">
+    <div class="auth-brand">
+      <img src="./foto-yasin.webp" alt="Foto profil Yasin">
+      <div><h2>Administrasi Yasin</h2><small>Login untuk mengakses data online</small></div>
+    </div>
+    <p>Gunakan satu akun yang sama pada HP, laptop, tablet, dan komputer.</p>
+    <form id="loginForm">
+      <label for="loginEmail">Email akun</label>
+      <input id="loginEmail" type="email" autocomplete="username" required placeholder="nama@email.com">
+      <label for="loginPassword">Kata sandi</label>
+      <input id="loginPassword" type="password" autocomplete="current-password" required placeholder="Masukkan kata sandi">
+      <button id="loginButton" type="submit">Masuk ke Administrasi Yasin</button>
+    </form>
+    <div id="authMessage" class="auth-message" role="status"></div>
+    <p class="auth-note">Akun dibuat oleh administrator melalui Supabase. Jangan membagikan kata sandi kepada orang lain.</p>
+  </section>
+</div>
+<div id="appShell" class="hidden">
+<header><div class="brand"><div class="logo"><img src="foto-yasin.webp" alt="Foto profil Yasin"></div><div><h1>Administrasi Yasin</h1><small>Administrasi Guru Madrasah • Offline-ready</small></div></div><div><span id="syncStatus">Menghubungkan database...</span><button id="logoutBtn" onclick="logout()">Keluar</button><button onclick="window.print()">Cetak halaman</button></div></header>
 <div class="layout">
 <aside><nav id="nav">
 <button class="active" data-page="beranda">🏠 Beranda</button>
@@ -56,13 +90,16 @@ footer{padding:20px;text-align:center;color:#819087;font-size:12px}
 <button data-page="backup">💾 Backup & Restore</button>
 </nav></aside>
 <main id="app"></main></div>
-<footer>Administrasi Yasin • Data tersimpan pada perangkat/browser ini. Lakukan backup secara berkala.</footer>
+<footer>Administrasi Yasin • Data tersimpan di database online dan dapat diakses dari perangkat yang login.</footer>
+</div>
+<script src="./supabase-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const KEY='administrasi-yasin-v1';
 const defaults={identitas:{madrasah:'MAN 1 Kota Malang',guru:'Yasin, M.Pd.',nip:'',mapel:'Bahasa Arab',kelas:'X',fase:'E',tahun:'2026/2027',semester:'Ganjil'},siswa:[],ajar:[],presensi:[],jurnal:[],nilai:[],dokumen:[]};
 let db=load();
 function load(){try{return {...defaults,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){return structuredClone(defaults)}}
-function save(){localStorage.setItem(KEY,JSON.stringify(db));render()}
+function save(){localStorage.setItem(KEY,JSON.stringify(db));render();queueCloudSave()}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function page(p){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));render(p)}
 document.getElementById('nav').addEventListener('click',e=>{let b=e.target.closest('button[data-page]');if(b)page(b.dataset.page)});
@@ -99,6 +136,158 @@ function exportCSV(type){let rows=db[type];if(!rows.length){alert('Belum ada dat
 function download(content,name,mime){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type:mime}));a.download=name;a.click();URL.revokeObjectURL(a.href)}
 function backup(){download(JSON.stringify(db,null,2),'backup-administrasi-yasin.json','application/json')}
 function restore(){let f=document.getElementById('restorefile').files[0];if(!f){alert('Pilih file backup terlebih dahulu.');return}let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!x.identitas||!Array.isArray(x.siswa))throw Error();db={...defaults,...x};save();alert('Data berhasil dipulihkan.')}catch(e){alert('File tidak valid atau bukan backup Administrasi Yasin.')}};r.readAsText(f)}
+
+// ===== Sinkronisasi database online Supabase =====
+const SUPABASE_CONFIG = window.SUPABASE_CONFIG || {};
+let supabaseClient = null;
+let currentUser = null;
+let cloudReady = false;
+let cloudSaveTimer = null;
+let applyingRemoteData = false;
+let realtimeChannel = null;
+
+function authMessage(message){
+  const el=document.getElementById('authMessage');
+  if(el) el.textContent=message || '';
+}
+function syncStatus(message){
+  const el=document.getElementById('syncStatus');
+  if(el) el.textContent=message;
+}
+function showLogin(message=''){
+  document.getElementById('appShell').classList.add('hidden');
+  document.getElementById('authGate').classList.remove('hidden');
+  authMessage(message);
+}
+async function startApp(user){
+  if(!supabaseClient || !user) return;
+  currentUser=user;
+  authMessage('Memuat data dari database online...');
+  syncStatus('Mengambil data...');
+  const {data,error}=await supabaseClient
+    .from('app_data')
+    .select('id,payload,updated_at')
+    .eq('id',1)
+    .maybeSingle();
+
+  if(error){
+    showLogin('Belum dapat membaca database. Pastikan tabel app_data dan kebijakan SQL sudah dibuat di Supabase. Detail: '+error.message);
+    return;
+  }
+
+  if(data && data.payload){
+    applyingRemoteData=true;
+    db={...defaults,...data.payload};
+    localStorage.setItem(KEY,JSON.stringify(db));
+    applyingRemoteData=false;
+  }else{
+    // Login pertama: pindahkan cache lokal perangkat ini ke cloud.
+    db=load();
+    const {error:insertError}=await supabaseClient
+      .from('app_data')
+      .upsert({id:1,payload:db,updated_at:new Date().toISOString()},{onConflict:'id'});
+    if(insertError){
+      showLogin('Data awal belum dapat disimpan. Periksa kebijakan database. Detail: '+insertError.message);
+      return;
+    }
+  }
+
+  cloudReady=true;
+  document.getElementById('authGate').classList.add('hidden');
+  document.getElementById('appShell').classList.remove('hidden');
+  authMessage('');
+  syncStatus('Online • '+(user.email||'akun aktif'));
+  render();
+
+  if(realtimeChannel) await supabaseClient.removeChannel(realtimeChannel);
+  realtimeChannel=supabaseClient
+    .channel('administrasi-yasin-live')
+    .on('postgres_changes',
+      {event:'*',schema:'public',table:'app_data',filter:'id=eq.1'},
+      (payload)=>{
+        if(!payload.new || !payload.new.payload || applyingRemoteData) return;
+        applyingRemoteData=true;
+        db={...defaults,...payload.new.payload};
+        localStorage.setItem(KEY,JSON.stringify(db));
+        render();
+        applyingRemoteData=false;
+        syncStatus('Data diperbarui dari perangkat lain');
+      })
+    .subscribe();
+}
+function queueCloudSave(){
+  if(!cloudReady || !supabaseClient || applyingRemoteData) return;
+  clearTimeout(cloudSaveTimer);
+  syncStatus('Perubahan belum tersimpan...');
+  cloudSaveTimer=setTimeout(async()=>{
+    const snapshot=JSON.parse(JSON.stringify(db));
+    const {error}=await supabaseClient
+      .from('app_data')
+      .upsert({id:1,payload:snapshot,updated_at:new Date().toISOString()},{onConflict:'id'});
+    if(error){
+      syncStatus('Gagal menyimpan • periksa koneksi');
+      console.error('Supabase save error:',error);
+      alert('Data tersimpan sementara di browser, tetapi gagal dikirim ke database online. Periksa koneksi. '+error.message);
+    }else{
+      syncStatus('Tersimpan online ✓');
+    }
+  },500);
+}
+async function logout(){
+  if(!supabaseClient) return;
+  cloudReady=false;
+  if(realtimeChannel){await supabaseClient.removeChannel(realtimeChannel);realtimeChannel=null;}
+  const {error}=await supabaseClient.auth.signOut();
+  if(error){alert('Tidak dapat keluar: '+error.message);return;}
+  currentUser=null;
+  document.getElementById('loginForm').reset();
+  showLogin('Anda sudah keluar dari aplikasi.');
+}
+async function initCloudApp(){
+  const url=SUPABASE_CONFIG.url;
+  const key=SUPABASE_CONFIG.anonKey;
+  if(!url || !key || url.includes('ISI_') || key.includes('ISI_')){
+    showLogin('Konfigurasi Supabase belum diisi. Lengkapi URL Project dan anon/publishable key pada file supabase-config.js, lalu unggah ulang ke GitHub.');
+    return;
+  }
+  if(!window.supabase || !window.supabase.createClient){
+    showLogin('Library Supabase belum termuat. Periksa koneksi internet lalu muat ulang halaman.');
+    return;
+  }
+  supabaseClient=window.supabase.createClient(url,key);
+  const {data,error}=await supabaseClient.auth.getSession();
+  if(error){showLogin('Tidak dapat memeriksa sesi login: '+error.message);return;}
+  if(data.session) await startApp(data.session.user);
+  else showLogin('');
+  supabaseClient.auth.onAuthStateChange((event,session)=>{
+    if(event==='SIGNED_IN' && session && !cloudReady){
+      // Jalankan setelah callback auth selesai agar tidak mengunci request Supabase.
+      setTimeout(()=>startApp(session.user),0);
+    }
+    if(event==='SIGNED_OUT'){
+      cloudReady=false;
+      currentUser=null;
+      showLogin('');
+    }
+  });
+}
+document.getElementById('loginForm').addEventListener('submit',async(e)=>{
+  e.preventDefault();
+  if(!supabaseClient){authMessage('Konfigurasi Supabase belum siap. Lengkapi file supabase-config.js terlebih dahulu.');return;}
+  const email=document.getElementById('loginEmail').value.trim();
+  const password=document.getElementById('loginPassword').value;
+  const button=document.getElementById('loginButton');
+  button.disabled=true;
+  button.textContent='Memeriksa akun...';
+  authMessage('');
+  const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
+  button.disabled=false;
+  button.textContent='Masuk ke Administrasi Yasin';
+  if(error){authMessage('Login gagal: '+error.message);return;}
+  authMessage('Login berhasil. Menyiapkan data online...');
+});
+
 render();
+initCloudApp();
 if('serviceWorker' in navigator && location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 </script></body></html>
