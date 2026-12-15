@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#153d35"><meta name="description" content="Aplikasi administrasi guru madrasah: data siswa, presensi, jurnal, penilaian, dan perangkat ajar."><title>Administrasi Yasin</title>
+<!-- Administrasi Yasin: dedicated Supabase password recovery page v3 -->
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
@@ -330,7 +331,7 @@ document.getElementById('forgotPasswordButton').addEventListener('click',async()
   if(!email){authMessage('Masukkan alamat email akun terlebih dahulu.');document.getElementById('loginEmail').focus();return;}
   const button=document.getElementById('forgotPasswordButton');
   button.disabled=true;button.textContent='Mengirim tautan...';authMessage('');
-  const redirectTo=window.location.origin+window.location.pathname;
+  const redirectTo=new URL('reset-password.html',window.location.href).href;
   const {error}=await supabaseClient.auth.resetPasswordForEmail(email,{redirectTo});
   button.disabled=false;button.textContent='Lupa kata sandi?';
   if(error){authMessage('Tautan pemulihan belum dapat dikirim: '+error.message);return;}
