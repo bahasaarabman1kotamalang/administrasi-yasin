@@ -71,6 +71,15 @@ footer{padding:20px;text-align:center;color:#819087;font-size:12px}
       <input id="loginPassword" type="password" autocomplete="current-password" required placeholder="Masukkan kata sandi">
       <button id="loginButton" type="submit">Masuk ke Administrasi Yasin</button>
     </form>
+    <button id="forgotPasswordButton" type="button" class="secondary" style="width:100%;margin-top:10px;background:#e9f0ec;color:#254b3d">Lupa kata sandi?</button>
+    <form id="resetPasswordForm" class="hidden">
+      <label for="newPassword">Kata sandi baru</label>
+      <input id="newPassword" type="password" autocomplete="new-password" minlength="8" required placeholder="Minimal 8 karakter">
+      <label for="confirmNewPassword">Ulangi kata sandi baru</label>
+      <input id="confirmNewPassword" type="password" autocomplete="new-password" minlength="8" required placeholder="Ulangi kata sandi baru">
+      <button id="saveNewPasswordButton" type="submit">Simpan kata sandi baru</button>
+      <button id="backToLoginButton" type="button" class="secondary" style="background:#e9f0ec;color:#254b3d">Kembali ke login</button>
+    </form>
     <div id="authMessage" class="auth-message" role="status"></div>
     <p class="auth-note">Akun dibuat oleh administrator melalui Supabase. Jangan membagikan kata sandi kepada orang lain.</p>
   </section>
@@ -154,10 +163,18 @@ function syncStatus(message){
   const el=document.getElementById('syncStatus');
   if(el) el.textContent=message;
 }
-function showLogin(message=''){
+function showLogin(message='', mode='login'){
   document.getElementById('appShell').classList.add('hidden');
   document.getElementById('authGate').classList.remove('hidden');
+  document.getElementById('loginForm').classList.toggle('hidden', mode!=='login');
+  document.getElementById('forgotPasswordButton').classList.toggle('hidden', mode!=='login');
+  document.getElementById('resetPasswordForm').classList.toggle('hidden', mode!=='reset');
   authMessage(message);
+}
+function isPasswordRecoveryCallback(){
+  const hash = new URLSearchParams((location.hash || '').replace(/^#/,''));
+  const query = new URLSearchParams(location.search || '');
+  return hash.get('type')==='recovery' || query.get('type')==='recovery';
 }
 async function startApp(user){
   if(!supabaseClient || !user) return;
@@ -247,7 +264,7 @@ async function initCloudApp(){
   const url=SUPABASE_CONFIG.url;
   const key=SUPABASE_CONFIG.anonKey;
   if(!url || !key || url.includes('ISI_') || key.includes('ISI_')){
-    showLogin('Konfigurasi Supabase belum diisi. Lengkapi URL Project dan anon/publishable key pada file supabase-config.js, lalu unggah ulang ke GitHub.');
+    showLogin('Konfigurasi Supabase belum diisi. Lengkapi URL Project dan publishable key pada file supabase-config.js, lalu unggah ulang ke GitHub.');
     return;
   }
   if(!window.supabase || !window.supabase.createClient){
@@ -255,13 +272,13 @@ async function initCloudApp(){
     return;
   }
   supabaseClient=window.supabase.createClient(url,key);
-  const {data,error}=await supabaseClient.auth.getSession();
-  if(error){showLogin('Tidak dapat memeriksa sesi login: '+error.message);return;}
-  if(data.session) await startApp(data.session.user);
-  else showLogin('');
+  // Daftarkan listener lebih dahulu agar event PASSWORD_RECOVERY tidak terlewat.
   supabaseClient.auth.onAuthStateChange((event,session)=>{
-    if(event==='SIGNED_IN' && session && !cloudReady){
-      // Jalankan setelah callback auth selesai agar tidak mengunci request Supabase.
+    if(event==='PASSWORD_RECOVERY'){
+      showLogin('Tautan pemulihan diterima. Silakan buat kata sandi baru.','reset');
+      return;
+    }
+    if(event==='SIGNED_IN' && session && !cloudReady && !isPasswordRecoveryCallback()){
       setTimeout(()=>startApp(session.user),0);
     }
     if(event==='SIGNED_OUT'){
@@ -270,7 +287,58 @@ async function initCloudApp(){
       showLogin('');
     }
   });
+  const {data,error}=await supabaseClient.auth.getSession();
+  if(error){showLogin('Tidak dapat memeriksa sesi login: '+error.message);return;}
+  if(isPasswordRecoveryCallback()){
+    showLogin('Tautan pemulihan diterima. Silakan buat kata sandi baru.','reset');
+  }else if(data.session){
+    await startApp(data.session.user);
+  }else{
+    showLogin('');
+  }
 }
+
+document.getElementById('forgotPasswordButton').addEventListener('click',async()=>{
+  if(!supabaseClient){authMessage('Koneksi Supabase belum siap. Muat ulang halaman dan coba lagi.');return;}
+  const email=document.getElementById('loginEmail').value.trim();
+  if(!email){authMessage('Masukkan alamat email akun terlebih dahulu.');document.getElementById('loginEmail').focus();return;}
+  const button=document.getElementById('forgotPasswordButton');
+  button.disabled=true;button.textContent='Mengirim tautan...';authMessage('');
+  const redirectTo=window.location.origin+window.location.pathname;
+  const {error}=await supabaseClient.auth.resetPasswordForEmail(email,{redirectTo});
+  button.disabled=false;button.textContent='Lupa kata sandi?';
+  if(error){authMessage('Tautan pemulihan belum dapat dikirim: '+error.message);return;}
+  authMessage('Jika email tersebut terdaftar, Supabase akan mengirim tautan pemulihan. Periksa Kotak Masuk dan folder Spam.');
+});
+
+document.getElementById('backToLoginButton').addEventListener('click',()=>{
+  history.replaceState(null,'',window.location.pathname);
+  document.getElementById('resetPasswordForm').reset();
+  showLogin('Silakan masuk menggunakan kata sandi baru.','login');
+});
+
+document.getElementById('resetPasswordForm').addEventListener('submit',async(e)=>{
+  e.preventDefault();
+  if(!supabaseClient){authMessage('Koneksi Supabase belum siap. Muat ulang halaman dan buka kembali tautan pemulihan.');return;}
+  const password=document.getElementById('newPassword').value;
+  const confirmation=document.getElementById('confirmNewPassword').value;
+  if(password.length<8){authMessage('Kata sandi minimal 8 karakter.');return;}
+  if(password!==confirmation){authMessage('Kedua kata sandi belum sama. Periksa kembali.');return;}
+  const button=document.getElementById('saveNewPasswordButton');
+  button.disabled=true;button.textContent='Menyimpan...';authMessage('');
+  const {data,error}=await supabaseClient.auth.updateUser({password});
+  button.disabled=false;button.textContent='Simpan kata sandi baru';
+  if(error){authMessage('Kata sandi belum berhasil diperbarui: '+error.message);return;}
+  history.replaceState(null,'',window.location.pathname);
+  document.getElementById('resetPasswordForm').reset();
+  if(data.user){
+    authMessage('Kata sandi berhasil diperbarui. Menyiapkan aplikasi...');
+    await startApp(data.user);
+  }else{
+    showLogin('Kata sandi berhasil diperbarui. Silakan login.','login');
+  }
+});
+
 document.getElementById('loginForm').addEventListener('submit',async(e)=>{
   e.preventDefault();
   if(!supabaseClient){authMessage('Konfigurasi Supabase belum siap. Lengkapi file supabase-config.js terlebih dahulu.');return;}
